@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morph Market</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #1e3a5f 0%, #0f172a 55%, #0a0f1e 100%);
+    color: #f8fafc; min-height: 100vh; padding: 18px 20px 24px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 10px; }
+  h1 { font-size: 44px; letter-spacing: 4px; color: #fbbf24; text-shadow: 0 2px 0 #92400e, 0 6px 18px rgba(0,0,0,.5); }
+  .tagline { font-size: 16px; color: #cbd5e1; font-style: italic; margin-top: 2px; }
+  .hud { display: flex; gap: 12px; justify-content: center; margin: 12px 0; }
+  .hud .stat {
+    background: rgba(15,23,42,.85); border: 1px solid #334155; border-radius: 12px;
+    padding: 8px 22px; text-align: center; min-width: 140px;
+  }
+  .hud .label { font-size: 11px; letter-spacing: 2px; color: #94a3b8; text-transform: uppercase; }
+  .hud .value { font-size: 30px; font-weight: bold; color: #fde68a; }
+  .hud .value.low { color: #f87171; }
+  .tiles { display: flex; gap: 12px; justify-content: center; margin: 14px 0 6px; }
+  .tile {
+    width: 92px; height: 104px; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(180deg, #fffbeb, #fde68a);
+    color: #1e293b; font-size: 58px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 0 #b45309, 0 12px 24px rgba(0,0,0,.45);
+    transition: transform .12s ease, box-shadow .12s ease;
+    user-select: none;
+  }
+  .tile:hover { transform: translateY(-3px); }
+  .tile.selected { outline: 4px solid #38bdf8; transform: translateY(-5px); }
+  .tile.changed { animation: pop .35s ease; background: linear-gradient(180deg, #dcfce7, #86efac); box-shadow: 0 6px 0 #15803d, 0 12px 24px rgba(0,0,0,.45); }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+  .shake { animation: shake .3s ease; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  .feedback {
+    min-height: 34px; text-align: center; font-size: 20px; margin: 6px 0 2px; color: #e2e8f0;
+  }
+  .feedback.good { color: #86efac; }
+  .feedback.bad { color: #fca5a5; }
+  .controls { display: flex; gap: 10px; justify-content: center; align-items: center; margin: 8px 0 14px; flex-wrap: wrap; }
+  #wordInput {
+    font-family: inherit; font-size: 26px; letter-spacing: 6px; text-transform: uppercase;
+    width: 220px; padding: 10px 14px; border-radius: 10px; border: 2px solid #475569;
+    background: #0b1220; color: #fde68a; text-align: center; outline: none;
+  }
+  #wordInput:focus { border-color: #38bdf8; }
+  button {
+    font-family: inherit; font-size: 17px; font-weight: bold; cursor: pointer;
+    border: none; border-radius: 10px; padding: 12px 22px; color: #1e293b;
+    background: linear-gradient(180deg, #fde68a, #f59e0b); box-shadow: 0 4px 0 #92400e;
+  }
+  button:active { transform: translateY(2px); box-shadow: 0 2px 0 #92400e; }
+  button.secondary { background: linear-gradient(180deg, #e2e8f0, #94a3b8); box-shadow: 0 4px 0 #475569; }
+  button.small { font-size: 14px; padding: 9px 14px; }
+  .market { background: rgba(15,23,42,.85); border: 1px solid #334155; border-radius: 14px; padding: 12px 14px; }
+  .market h2 { font-size: 14px; letter-spacing: 2px; color: #94a3b8; text-transform: uppercase; margin-bottom: 8px; text-align: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .chip {
+    width: 62px; padding: 5px 0 4px; border-radius: 8px; cursor: pointer; text-align: center;
+    background: #1e293b; border: 1px solid #475569; user-select: none;
+  }
+  .chip:hover { border-color: #38bdf8; }
+  .chip .letter { font-size: 19px; font-weight: bold; color: #f8fafc; }
+  .chip .price { font-size: 13px; color: #fbbf24; }
+  .chip.hot { background: #713f12; border-color: #f59e0b; }
+  .chain {
+    margin-top: 12px; background: rgba(15,23,42,.85); border: 1px solid #334155; border-radius: 14px;
+    padding: 10px 16px; font-size: 17px; color: #cbd5e1; min-height: 46px; text-align: center;
+  }
+  .chain b { color: #fde68a; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(2,6,23,.78); display: flex;
+    align-items: center; justify-content: center; padding: 20px; z-index: 5;
+  }
+  .panel {
+    background: linear-gradient(180deg, #1e293b, #0f172a); border: 2px solid #b45309; border-radius: 18px;
+    max-width: 680px; width: 100%; padding: 26px 30px; box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .panel h2 { font-size: 34px; color: #fbbf24; text-align: center; letter-spacing: 2px; margin-bottom: 6px; }
+  .panel .sub { text-align: center; color: #cbd5e1; font-style: italic; margin-bottom: 14px; }
+  .panel ul { margin: 0 0 14px 22px; font-size: 17px; line-height: 1.5; color: #e2e8f0; }
+  .panel li b { color: #fde68a; }
+  .panel .twist { background: #172554; border: 1px solid #2563eb; border-radius: 10px; padding: 10px 14px; font-size: 16px; margin-bottom: 16px; color: #dbeafe; }
+  .panel .center { text-align: center; }
+  .final-stats { display: flex; gap: 12px; justify-content: center; margin: 12px 0; }
+  .final-stats .stat { background: #0b1220; border: 1px solid #334155; border-radius: 12px; padding: 8px 20px; text-align: center; }
+  .final-stats .label { font-size: 11px; letter-spacing: 2px; color: #94a3b8; text-transform: uppercase; }
+  .final-stats .value { font-size: 30px; font-weight: bold; color: #fde68a; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MORPH MARKET</h1>
+    <div class="tagline">Change one letter. Trade the market. Beat the clock.</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><div class="label">Score</div><div class="value" id="scoreValue">0</div></div>
+    <div class="stat"><div class="label">Time</div><div class="value" id="timeValue">90</div></div>
+    <div class="stat"><div class="label">Chain</div><div class="value" id="chainValue">0</div></div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+  <div class="feedback" id="feedback">Press Start, then morph the word one letter at a time.</div>
+
+  <div class="controls">
+    <input id="wordInput" maxlength="4" autocomplete="off" spellcheck="false" placeholder="WORD">
+    <button id="morphButton">Morph</button>
+    <button id="seedButton" class="secondary">New seed (-20)</button>
+    <button id="soundButton" class="secondary small">Sound: on</button>
+  </div>
+
+  <div class="market">
+    <h2>Letter Market — prices drift after every morph</h2>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="chain" id="chainTrail">Your morph chain will appear here.</div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="panel">
+    <h2>MORPH MARKET</h2>
+    <div class="sub">A word ladder with a stock ticker.</div>
+    <div class="twist"><b>The twist:</b> every letter has a market price that drifts after each morph. A morph pays the new letter's price, so the same ladder earns more when you trade into hot letters.</div>
+    <ul>
+      <li><b>Goal:</b> score as much as you can in 90 seconds.</li>
+      <li><b>Morph:</b> change exactly <b>one letter</b> of the current word to make a new real word (WORD → WORE → WIRE).</li>
+      <li><b>Score:</b> new letter price × 10, plus a chain bonus that grows with every morph in a row.</li>
+      <li><b>Controls:</b> type a word and press Enter, or click a tile then click a market letter, then Morph.</li>
+      <li><b>Stuck?</b> New seed swaps in a fresh word for 20 points and resets your chain.</li>
+      <li>No repeats: a word already in your chain cannot be played again.</li>
+    </ul>
+    <div class="center"><button id="startButton">Start trading</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="panel">
+    <h2>MARKET CLOSED</h2>
+    <div class="sub">The bell rings. Here is your trading day.</div>
+    <div class="final-stats">
+      <div class="stat"><div class="label">Final score</div><div class="value" id="finalScore">0</div></div>
+      <div class="stat"><div class="label">Morphs</div><div class="value" id="finalMorphs">0</div></div>
+      <div class="stat"><div class="label">Best chain</div><div class="value" id="finalChain">0</div></div>
+    </div>
+    <div class="chain" id="finalTrail"></div>
+    <div class="center" style="margin-top:16px"><button id="restartButton">Play again</button></div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
